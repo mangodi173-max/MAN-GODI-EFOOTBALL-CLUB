@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>eFootball Mobile | manGodi eFootball Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/Tournaments.css">
+</head>
+<body>
+    <header class="navbar">
+        <a href="Landing.html" class="brand">manGodi <span>eFootball</span> Club</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-links">
+                <li><a href="Landing.html" class="nav-link">Home</a></li>
+                <li><a href="Tournaments.html" class="nav-link">Play to Earn</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="event-page">
+        <header class="page-heading">
+            <p class="eyebrow">Entry payment confirmed</p>
+            <h1>Play and submit your win</h1>
+            <p>Follow these steps to play eFootball Mobile and submit your result for verification.</p>
+        </header>
+
+        <ol class="efootball-steps">
+            <li>
+                <strong>Proceed to the game.</strong>
+                <span>Android users: tap Google Play. iPhone/iPad users: tap App Store.</span>
+                <div class="efootball-links" aria-label="eFootball Mobile app stores">
+                    <a href="https://play.google.com/store/apps/details?id=jp.konami.pesam" target="_blank" rel="noopener noreferrer">Google Play for Android</a>
+                    <a href="https://apps.apple.com/us/app/efootball/id1117270703" target="_blank" rel="noopener noreferrer">App Store for iPhone/iPad</a>
+                </div>
+            </li>
+            <li><strong>Play and win.</strong> Return here after your match and upload a screenshot of the result in the form below.</li>
+            <li><strong>Enter your payout details.</strong> Provide the M-PESA number and account name to receive any approved prize payout.</li>
+            <li><strong>Payment is completed after verification.</strong> Your screenshot will be reviewed first; submitting this form does not itself send an M-PESA payout.</li>
+        </ol>
+
+        <p class="payment-status" id="proofAccessStatus" role="status" aria-live="polite">Checking your confirmed entry payment…</p>
+
+        <section class="checkout-panel" id="proofPanel" aria-labelledby="proofTitle" hidden>
+            <h2 id="proofTitle">Submit your win for verification</h2>
+            <p class="checkout-copy">Upload a clear result screenshot and enter the M-PESA details for payout review.</p>
+            <form id="proofForm">
+                <div class="checkout-fields">
+                    <label class="checkout-field screenshot-upload" for="winScreenshot">
+                        Upload your win screenshot
+                        <input id="winScreenshot" name="screenshot" type="file" accept="image/png,image/jpeg,image/webp" required>
+                        <span id="screenshotFileName" class="screenshot-file-name" aria-live="polite">No screenshot selected.</span>
+                    </label>
+                    <label class="checkout-field" for="payoutPhone">
+                        M-PESA payment number
+                        <input id="payoutPhone" name="mpesaPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="+254 7XX XXX XXX" required>
+                    </label>
+                    <label class="checkout-field" for="payoutName">
+                        M-PESA account name
+                        <input id="payoutName" name="mpesaName" type="text" autocomplete="name" maxlength="100" required>
+                    </label>
+                </div>
+                <p class="field-help">Choose a PNG, JPG, or WebP screenshot up to 4 MB.</p>
+                <p class="field-help storage-note">Your screenshot and M-PESA details are saved in private local storage on this website's server for manual review. They are not saved in your browser.</p>
+                <button class="pay-now-btn" id="submitProofButton" type="submit">Submit for verification</button>
+            </form>
+            <p class="payment-status" id="proofSubmissionStatus" role="status" aria-live="polite" hidden></p>
+        </section>
+
+        <dialog class="proof-result-dialog" id="proofResultDialog" aria-labelledby="proofResultTitle" aria-describedby="proofResultMessage">
+            <div class="proof-result-content">
+                <p class="eyebrow">Win proof submission</p>
+                <h2 id="proofResultTitle">Verification request successful</h2>
+                <p id="proofResultMessage"></p>
+                <button class="pay-now-btn" id="closeProofResultDialog" type="button">Close</button>
+            </div>
+        </dialog>
+    </main>
+    <script src="../JS/eFootball.js"></script>
+</body>
+</html>

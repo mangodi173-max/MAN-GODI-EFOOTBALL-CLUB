@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Match Rooms | manGodi eFootball Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/MatchRoom.css">
+</head>
+<body>
+    <header class="navbar">
+        <a href="Landing.html" class="brand">manGodi <span>eFootball</span> Club</a>
+        <div class="account-area">
+            <span class="account-name" id="accountName">Loading account...</span>
+            <button class="logout-button" id="logoutButton" type="button">Log out</button>
+        </div>
+    </header>
+
+    <main class="match-page">
+        <section class="page-heading">
+            <p class="eyebrow">Club lobby</p>
+            <h1>Find your match room</h1>
+            <p>Choose a room size to meet online players and chat while you get ready to play.</p>
+        </section>
+
+        <p class="page-status" id="pageStatus" role="status" aria-live="polite" hidden></p>
+
+        <section class="room-options" aria-label="Available match room sizes">
+            <button class="room-option" type="button" data-room-mode="duel">
+                <span class="room-icon" aria-hidden="true">01</span>
+                <span class="room-option-copy">
+                    <strong>1v1 Match Room</strong>
+                    <span>Find one opponent and chat before a head-to-head match.</span>
+                </span>
+                <span class="room-option-meta"><strong>2</strong> players max</span>
+                <span class="room-availability" data-room-availability="duel">Loading lobby...</span>
+            </button>
+            <button class="room-option" type="button" data-room-mode="four_team">
+                <span class="room-icon" aria-hidden="true">04</span>
+                <span class="room-option-copy">
+                    <strong>4-Player Tournament Room</strong>
+                    <span>Join a compact tournament room with up to four players.</span>
+                </span>
+                <span class="room-option-meta"><strong>4</strong> players max</span>
+                <span class="room-availability" data-room-availability="four_team">Loading lobby...</span>
+            </button>
+            <button class="room-option" type="button" data-room-mode="eight_team">
+                <span class="room-icon" aria-hidden="true">08</span>
+                <span class="room-option-copy">
+                    <strong>8-Player Tournament Room</strong>
+                    <span>Meet the full tournament field and coordinate your games.</span>
+                </span>
+                <span class="room-option-meta"><strong>8</strong> players max</span>
+                <span class="room-availability" data-room-availability="eight_team">Loading lobby...</span>
+            </button>
+        </section>
+
+        <section class="room-panel" id="roomPanel" aria-labelledby="roomTitle" hidden>
+            <header class="room-header">
+                <div>
+                    <p class="eyebrow">You are in</p>
+                    <h2 id="roomTitle">Match room</h2>
+                    <p class="room-count" id="roomCount"></p>
+                </div>
+                <button class="leave-button" id="leaveRoomButton" type="button">Leave room</button>
+            </header>
+
+            <div class="room-content">
+                <aside class="player-panel" aria-labelledby="playersTitle">
+                    <h3 id="playersTitle">Players online</h3>
+                    <ul class="player-list" id="playerList"></ul>
+                    <p class="presence-note">Players are shown online while their room is open.</p>
+                </aside>
+
+                <section class="chat-panel" aria-labelledby="chatTitle">
+                    <div class="chat-heading">
+                        <div>
+                            <h3 id="chatTitle">Room chat</h3>
+                            <p>Keep it friendly. Messages are visible to everyone in this room.</p>
+                        </div>
+                        <span class="live-indicator"><span></span> LIVE</span>
+                    </div>
+                    <ol class="message-list" id="messageList" role="log" aria-live="polite" aria-relevant="additions"></ol>
+                    <form class="chat-form" id="chatForm">
+                        <label class="visually-hidden" for="chatMessage">Write a message</label>
+                        <input id="chatMessage" name="message" maxlength="500" autocomplete="off" placeholder="Message the room..." required>
+                        <button type="submit" id="sendMessageButton">Send</button>
+                    </form>
+                </section>
+            </div>
+
+            <footer class="room-actions">
+                <div>
+                    <p class="eyebrow">Next step</p>
+                    <p class="payment-ready-note" id="paymentReadyNote">Payment plans unlock when the room is full.</p>
+                </div>
+                <button class="payment-button" id="continueToPaymentButton" type="button" disabled>
+                    Continue to payment plans
+                </button>
+            </footer>
+        </section>
+    </main>
+
+    <script src="../JS/MatchRoom.js"></script>
+</body>
+</html>
