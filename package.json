@@ -1,0 +1,12 @@
+{
+  "name": "mangodi-efootball-club",
+  "version": "1.0.0",
+  "private": true,
+  "description": "manGodi eFootball Club website and Paystack M-PESA STK backend",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
