@@ -6,10 +6,6 @@ const http = require('node:http');
 const path = require('node:path');
 
 const ROOT = __dirname;
-const DATA_DIR = path.join(ROOT, 'data');
-const PAYMENTS_FILE = path.join(DATA_DIR, 'payments.json');
-const USERS_FILE = path.join(DATA_DIR, 'users.json');
-const SUBMISSIONS_DIR = path.join(DATA_DIR, 'submissions');
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_PROOF_BODY_BYTES = 6 * 1024 * 1024;
 const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
@@ -59,7 +55,10 @@ function loadEnvironmentFile() {
 
 loadEnvironmentFile();
 
-const PAYSTACK_SECRET_KEY = String(process.env.PAYSTACK_SECRET_KEY || '').trim();
+const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const SUPABASE_STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'win-proofs';
 const PORT = Number.parseInt(process.env.PORT || '3000', 10);
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const ROOM_PRESENCE_TTL_MS = 45 * 1000;
@@ -70,22 +69,10 @@ const ROOM_MODES = Object.freeze({
 });
 const payments = new Map();
 const users = new Map();
+const submissions = new Map();
+const submissionsInProgress = new Set();
 const sessions = new Map();
 const rooms = new Map();
-
-if (fs.existsSync(PAYMENTS_FILE)) {
-    const savedPayments = JSON.parse(fs.readFileSync(PAYMENTS_FILE, 'utf8'));
-    for (const [reference, payment] of Object.entries(savedPayments)) {
-        payments.set(reference, payment);
-    }
-}
-
-if (fs.existsSync(USERS_FILE)) {
-    const savedUsers = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
-    for (const [userId, user] of Object.entries(savedUsers)) {
-        users.set(userId, user);
-    }
-}
 
 class HttpError extends Error {
     constructor(statusCode, message) {
@@ -94,18 +81,226 @@ class HttpError extends Error {
     }
 }
 
-function persistPayments() {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const temporaryFile = `${PAYMENTS_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(temporaryFile, JSON.stringify(Object.fromEntries(payments)), { mode: 0o600 });
-    fs.renameSync(temporaryFile, PAYMENTS_FILE);
+function validateSupabaseConfiguration() {
+    let url;
+    try {
+        url = new URL(SUPABASE_URL);
+    } catch {
+        throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env before starting the server.');
+    }
+
+    const isLocalHttp = ['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol === 'http:';
+    if ((!isLocalHttp && url.protocol !== 'https:')
+        || !SUPABASE_SERVICE_ROLE_KEY
+        || !/^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$/i.test(SUPABASE_STORAGE_BUCKET)) {
+        throw new Error('Supabase configuration is invalid. Check the URL, service-role key, and storage bucket in .env.');
+    }
 }
 
-function persistUsers() {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const temporaryFile = `${USERS_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(temporaryFile, JSON.stringify(Object.fromEntries(users)), { mode: 0o600 });
-    fs.renameSync(temporaryFile, USERS_FILE);
+async function supabaseRequest(resource, options = {}) {
+    let response;
+    try {
+        response = await fetch(`${SUPABASE_URL}${resource}`, {
+            ...options,
+            signal: AbortSignal.timeout(20000),
+            headers: {
+                apikey: SUPABASE_SERVICE_ROLE_KEY,
+                Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+                ...(options.headers || {})
+            }
+        });
+    } catch (error) {
+        throw new Error(`Could not reach Supabase: ${error.message}`);
+    }
+
+    const responseText = await response.text();
+    let result = null;
+    if (responseText) {
+        try {
+            result = JSON.parse(responseText);
+        } catch {
+            if (response.ok) {
+                throw new Error('Supabase returned an invalid response.');
+            }
+        }
+    }
+
+    if (!response.ok) {
+        const error = new Error(`Supabase request failed with HTTP ${response.status}.`);
+        error.status = response.status;
+        error.code = result && typeof result.code === 'string' ? result.code : '';
+        throw error;
+    }
+
+    return result;
+}
+
+async function loadSupabaseTable(table, orderColumn) {
+    const rows = [];
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+        const query = new URLSearchParams({
+            select: '*',
+            order: `${orderColumn}.asc`
+        });
+        const page = await supabaseRequest(`/rest/v1/${table}?${query}`, {
+            headers: {
+                Range: `${offset}-${offset + pageSize - 1}`,
+                'Range-Unit': 'items'
+            }
+        });
+        if (!Array.isArray(page)) {
+            throw new Error(`Supabase returned an invalid ${table} result.`);
+        }
+        rows.push(...page);
+        if (page.length < pageSize) {
+            return rows;
+        }
+    }
+}
+
+function toUserRow(user) {
+    return {
+        id: user.id,
+        full_name: user.fullName,
+        email: user.email,
+        phone_number: user.phoneNumber,
+        contact: user.contact,
+        efootball_name: user.efootballName,
+        password_salt: user.passwordSalt,
+        password_hash: user.passwordHash,
+        created_at: user.createdAt
+    };
+}
+
+function toPaymentRow(payment) {
+    return {
+        reference: payment.reference,
+        event_id: payment.eventId,
+        event_name: payment.eventName,
+        payer_email: payment.payerEmail || null,
+        payer_phone: payment.payerPhone || null,
+        amount_minor: payment.amountMinor,
+        currency: payment.currency,
+        status: payment.status,
+        message: payment.message || '',
+        created_at: payment.createdAt
+    };
+}
+
+function toSubmissionRow(submission) {
+    return {
+        id: submission.id,
+        reference: submission.reference,
+        event_id: submission.eventId,
+        event_name: submission.eventName,
+        mpesa_name: submission.mpesaName,
+        mpesa_phone: submission.mpesaPhone,
+        efootball_name: submission.efootballName,
+        screenshot_path: submission.screenshotPath,
+        screenshot_mime_type: submission.screenshotMimeType,
+        screenshot_size_bytes: submission.screenshotSizeBytes,
+        submitted_at: submission.submittedAt
+    };
+}
+
+async function insertSupabaseRow(table, row) {
+    await supabaseRequest(`/rest/v1/${table}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(row)
+    });
+}
+
+async function updateSupabasePayment(payment) {
+    const query = new URLSearchParams({ reference: `eq.${payment.reference}` });
+    const rows = await supabaseRequest(`/rest/v1/payments?${query}`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+        },
+        body: JSON.stringify(toPaymentRow(payment))
+    });
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error('Supabase could not update the expected payment record.');
+    }
+}
+
+function getSupabaseStorageObjectUrl(objectPath) {
+    const encodedBucket = encodeURIComponent(SUPABASE_STORAGE_BUCKET);
+    const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+    return `/storage/v1/object/${encodedBucket}/${encodedPath}`;
+}
+
+async function uploadSupabaseObject(objectPath, contents, contentType) {
+    await supabaseRequest(getSupabaseStorageObjectUrl(objectPath), {
+        method: 'POST',
+        headers: {
+            'Content-Type': contentType,
+            'x-upsert': 'false'
+        },
+        body: contents
+    });
+}
+
+async function deleteSupabaseObject(objectPath) {
+    await supabaseRequest(`/storage/v1/object/${encodeURIComponent(SUPABASE_STORAGE_BUCKET)}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefixes: [objectPath] })
+    });
+}
+
+async function persistPaymentStatus(payment, status, message) {
+    const updatedPayment = { ...payment, status, message };
+    await updateSupabasePayment(updatedPayment);
+    Object.assign(payment, updatedPayment);
+}
+
+async function initializeSupabaseData() {
+    validateSupabaseConfiguration();
+    const [userRows, paymentRows, submissionRows] = await Promise.all([
+        loadSupabaseTable('player_accounts', 'id'),
+        loadSupabaseTable('payments', 'reference'),
+        loadSupabaseTable('win_submissions', 'id')
+    ]);
+
+    for (const row of userRows) {
+        users.set(row.id, {
+            id: row.id,
+            fullName: row.full_name,
+            email: row.email,
+            phoneNumber: row.phone_number,
+            contact: row.contact,
+            efootballName: row.efootball_name,
+            passwordSalt: row.password_salt,
+            passwordHash: row.password_hash,
+            createdAt: row.created_at
+        });
+    }
+
+    for (const row of paymentRows) {
+        payments.set(row.reference, {
+            reference: row.reference,
+            eventId: row.event_id,
+            eventName: row.event_name,
+            payerEmail: row.payer_email,
+            payerPhone: row.payer_phone,
+            amountMinor: row.amount_minor,
+            currency: row.currency,
+            status: row.status,
+            message: row.message,
+            createdAt: row.created_at
+        });
+    }
+
+    for (const row of submissionRows) {
+        submissions.set(row.reference, row.id);
+    }
 }
 
 function sendJson(response, statusCode, data) {
@@ -213,11 +408,16 @@ async function registerUser(request, response) {
 
     const fullName = String(body.fullName || '').trim();
     const email = validateEmail(body.email).toLowerCase();
+    const phoneNumber = normalizeKenyanPhone(body.phoneNumber);
     const contact = String(body.contact || '').trim();
+    const efootballName = String(body.efootballName || '').trim();
     const password = typeof body.password === 'string' ? body.password : '';
 
     if (!fullName || fullName.length > 80) {
         throw new HttpError(400, 'Enter a name between 1 and 80 characters.');
+    }
+    if (!efootballName || efootballName.length > 80 || /[\u0000-\u001f\u007f]/.test(efootballName)) {
+        throw new HttpError(400, 'Enter an eFootball account name between 1 and 80 characters.');
     }
     if (!contact || contact.length > 100) {
         throw new HttpError(400, 'Enter a contact between 1 and 100 characters.');
@@ -225,7 +425,7 @@ async function registerUser(request, response) {
     if (password.length < 6 || password.length > 128) {
         throw new HttpError(400, 'Password must be between 6 and 128 characters.');
     }
-    if (Array.from(users.values()).some((user) => user.email === email)) {
+    if (Array.from(users.values()).some((user) => user.email.toLowerCase() === email)) {
         throw new HttpError(409, 'An account with this email already exists.');
     }
 
@@ -233,19 +433,23 @@ async function registerUser(request, response) {
         id: crypto.randomUUID(),
         fullName,
         email,
+        phoneNumber,
         contact,
+        efootballName,
         passwordSalt: crypto.randomBytes(16).toString('hex'),
         passwordHash: '',
         createdAt: new Date().toISOString()
     };
     user.passwordHash = crypto.scryptSync(password, user.passwordSalt, 64).toString('hex');
-    users.set(user.id, user);
     try {
-        persistUsers();
+        await insertSupabaseRow('player_accounts', toUserRow(user));
     } catch (error) {
-        users.delete(user.id);
+        if (error.code === '23505') {
+            throw new HttpError(409, 'An account with this email already exists.');
+        }
         throw error;
     }
+    users.set(user.id, user);
 
     startSession(request, response, user);
     sendJson(response, 201, {
@@ -265,7 +469,7 @@ async function loginUser(request, response) {
         throw new HttpError(401, 'Email or password is incorrect.');
     }
 
-    const user = Array.from(users.values()).find((candidate) => candidate.email === email);
+    const user = Array.from(users.values()).find((candidate) => candidate.email.toLowerCase() === email);
     const salt = user && /^[a-f0-9]{32}$/i.test(user.passwordSalt) ? user.passwordSalt : '0'.repeat(32);
     const expectedHash = user && /^[a-f0-9]{128}$/i.test(user.passwordHash)
         ? Buffer.from(user.passwordHash, 'hex')
@@ -459,7 +663,7 @@ function validateEmail(email) {
 }
 
 function requirePaystackSecret() {
-    if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(String(PAYSTACK_SECRET_KEY || '').trim())) {
+    if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(PAYSTACK_SECRET_KEY)) {
         throw new HttpError(503, 'Paystack payments are not configured on the server.');
     }
 }
@@ -579,7 +783,8 @@ async function startStkPush(request, response) {
     const failureMessage = isAlreadyFailed
         ? getChargeFailureMessage(charge)
         : '';
-    payments.set(charge.reference, {
+    const payment = {
+        reference: charge.reference,
         eventId: body.eventId,
         eventName: option.name,
         payerEmail: email,
@@ -589,8 +794,9 @@ async function startStkPush(request, response) {
         status: isAlreadyFailed ? 'failed' : 'pending',
         message: failureMessage,
         createdAt: new Date().toISOString()
-    });
-    persistPayments();
+    };
+    await insertSupabaseRow('payments', toPaymentRow(payment));
+    payments.set(charge.reference, payment);
 
     const isTestMode = PAYSTACK_SECRET_KEY.startsWith('sk_test_');
     sendJson(response, 200, {
@@ -633,17 +839,11 @@ async function verifyPayment(request, response, url) {
     const returnedAmount = Number(charge.amount);
     const currencyMatches = charge.currency === payment.currency;
     if (charge.status === 'success' && (!currencyMatches || returnedAmount !== payment.amountMinor)) {
-        payment.status = 'failed';
-        payment.message = 'The verified payment amount or currency did not match this event.';
-        persistPayments();
+        await persistPaymentStatus(payment, 'failed', 'The verified payment amount or currency did not match this event.');
     } else if (charge.status === 'success') {
-        payment.status = 'success';
-        payment.message = 'Payment confirmed.';
-        persistPayments();
+        await persistPaymentStatus(payment, 'success', 'Payment confirmed.');
     } else if (['failed', 'abandoned', 'cancelled', 'reversed'].includes(String(charge.status).toLowerCase())) {
-        payment.status = 'failed';
-        payment.message = 'Payment failed or was cancelled. No entry has been confirmed.';
-        persistPayments();
+        await persistPaymentStatus(payment, 'failed', 'Payment failed or was cancelled. No entry has been confirmed.');
     }
 
     sendJson(response, 200, {
@@ -660,7 +860,7 @@ async function sendSubmissionNotification(submissionId, payment) {
     if (!hasConfiguration) {
         return {
             status: 'not_configured',
-            message: 'SMS notification is not configured; your submission remains saved locally.'
+            message: 'SMS notification is not configured; your submission remains saved in Supabase.'
         };
     }
 
@@ -670,14 +870,14 @@ async function sendSubmissionNotification(submissionId, payment) {
     } catch (error) {
         return {
             status: 'misconfigured',
-            message: 'The SMS alert recipient is invalid; your submission remains saved locally.'
+            message: 'The SMS alert recipient is invalid; your submission remains saved in Supabase.'
         };
     }
 
     const parameters = new URLSearchParams({
         username: AFRICASTALKING_USERNAME,
         to: recipient,
-        message: `manGodi: New win-proof submission for ${payment.eventName}. Review private data/submissions. ID: ${submissionId.slice(0, 12)}`
+        message: `manGodi: New win-proof submission for ${payment.eventName}. Review Supabase win_submissions. ID: ${submissionId.slice(0, 12)}`
     });
     if (AFRICASTALKING_SENDER_ID) {
         parameters.set('from', AFRICASTALKING_SENDER_ID);
@@ -699,7 +899,7 @@ async function sendSubmissionNotification(submissionId, payment) {
         console.error('Africa\'s Talking SMS request failed:', error.message);
         return {
             status: 'failed',
-            message: 'The SMS alert could not be sent; your submission remains saved locally.'
+            message: 'The SMS alert could not be sent; your submission remains saved in Supabase.'
         };
     }
 
@@ -709,7 +909,7 @@ async function sendSubmissionNotification(submissionId, payment) {
     } catch (error) {
         return {
             status: 'failed',
-            message: 'The SMS provider returned an invalid response; your submission remains saved locally.'
+            message: 'The SMS provider returned an invalid response; your submission remains saved in Supabase.'
         };
     }
 
@@ -722,7 +922,7 @@ async function sendSubmissionNotification(submissionId, payment) {
         console.warn('Africa\'s Talking did not accept the proof-submission SMS alert. HTTP status:', providerResponse.status);
         return {
             status: 'failed',
-            message: 'The SMS provider did not accept the alert; your submission remains saved locally.'
+            message: 'The SMS provider did not accept the alert; your submission remains saved in Supabase.'
         };
     }
 
@@ -747,6 +947,9 @@ async function submitWinProof(request, response) {
     if (!payment || payment.status !== 'success') {
         throw new HttpError(403, 'A verified successful entry payment is required before submitting win proof.');
     }
+    if (submissions.has(reference) || submissionsInProgress.has(reference)) {
+        throw new HttpError(409, 'Win proof has already been submitted for this paid entry.');
+    }
 
     if (typeof body.mpesaName !== 'string') {
         throw new HttpError(400, 'Enter the M-PESA account name.');
@@ -754,6 +957,14 @@ async function submitWinProof(request, response) {
     const mpesaName = body.mpesaName.trim();
     if (mpesaName.length < 2 || mpesaName.length > 100 || /[\u0000-\u001f\u007f]/.test(mpesaName)) {
         throw new HttpError(400, 'Enter a valid M-PESA account name.');
+    }
+
+    if (typeof body.efootballName !== 'string') {
+        throw new HttpError(400, 'Enter your eFootball account name.');
+    }
+    const efootballName = body.efootballName.trim();
+    if (!efootballName || efootballName.length > 80 || /[\u0000-\u001f\u007f]/.test(efootballName)) {
+        throw new HttpError(400, 'Enter a valid eFootball account name.');
     }
 
     const mpesaPhone = normalizeKenyanPhone(body.mpesaPhone);
@@ -796,43 +1007,46 @@ async function submitWinProof(request, response) {
         throw new HttpError(400, 'Screenshot must be a PNG, JPG, or WebP image.');
     }
 
-    await fs.promises.mkdir(SUBMISSIONS_DIR, { recursive: true, mode: 0o700 });
     const submissionId = crypto.createHash('sha256').update(reference).digest('hex');
-    const submissionDirectory = path.join(SUBMISSIONS_DIR, submissionId);
-    try {
-        await fs.promises.mkdir(submissionDirectory, { mode: 0o700 });
-    } catch (error) {
-        if (error.code === 'EEXIST') {
-            throw new HttpError(409, 'Win proof has already been submitted for this paid entry.');
-        }
-        throw error;
+    if (submissions.has(reference) || submissionsInProgress.has(reference)) {
+        throw new HttpError(409, 'Win proof has already been submitted for this paid entry.');
     }
+    const screenshotPath = `${submissionId}/win-proof.${extension}`;
+    submissionsInProgress.add(reference);
 
+    let screenshotUploaded = false;
     try {
-        const screenshotFile = `win-proof.${extension}`;
-        await fs.promises.writeFile(path.join(submissionDirectory, screenshotFile), screenshotBuffer, {
-            flag: 'wx',
-            mode: 0o600
-        });
+        await uploadSupabaseObject(screenshotPath, screenshotBuffer, mimeType);
+        screenshotUploaded = true;
         const submission = {
+            id: submissionId,
             reference,
             eventId: payment.eventId,
             eventName: payment.eventName,
             mpesaName,
             mpesaPhone,
-            screenshotFile,
+            efootballName,
+            screenshotPath,
             screenshotMimeType: mimeType,
             screenshotSizeBytes: screenshotBuffer.length,
             submittedAt: new Date().toISOString()
         };
-        await fs.promises.writeFile(
-            path.join(submissionDirectory, 'submission.json'),
-            JSON.stringify(submission, null, 2),
-            { flag: 'wx', mode: 0o600 }
-        );
+        await insertSupabaseRow('win_submissions', toSubmissionRow(submission));
+        submissions.set(reference, submissionId);
     } catch (error) {
-        await fs.promises.rm(submissionDirectory, { recursive: true, force: true });
+        if (screenshotUploaded) {
+            try {
+                await deleteSupabaseObject(screenshotPath);
+            } catch (cleanupError) {
+                console.error('Could not remove an unrecorded screenshot from Supabase:', cleanupError.message);
+            }
+        }
+        if (error.code === '23505' || error.status === 409) {
+            throw new HttpError(409, 'Win proof has already been submitted for this paid entry.');
+        }
         throw error;
+    } finally {
+        submissionsInProgress.delete(reference);
     }
 
     const notification = await sendSubmissionNotification(submissionId, payment);
@@ -874,15 +1088,20 @@ async function handlePaystackWebhook(request, response) {
             const validPayment = charge.status === 'success'
                 && charge.currency === payment.currency
                 && Number(charge.amount) === payment.amountMinor;
-            payment.status = validPayment ? 'success' : 'failed';
-            payment.message = validPayment
-                ? 'Payment confirmed.'
-                : 'The verified payment amount or currency did not match this event.';
+            await persistPaymentStatus(
+                payment,
+                validPayment ? 'success' : 'failed',
+                validPayment
+                    ? 'Payment confirmed.'
+                    : 'The verified payment amount or currency did not match this event.'
+            );
         } else {
-            payment.status = 'failed';
-            payment.message = 'Payment failed or was cancelled. No entry has been confirmed.';
+            await persistPaymentStatus(
+                payment,
+                'failed',
+                'Payment failed or was cancelled. No entry has been confirmed.'
+            );
         }
-        persistPayments();
     } else if (!payment) {
         console.warn('Paystack webhook received an unknown reference:', charge.reference || 'missing reference');
     }
@@ -1021,6 +1240,13 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 }
 
 const server = http.createServer(handleRequest);
-server.listen(PORT, '0.0.0.0', () => {
-    console.log(`manGodi site and payment API listening on port ${PORT}.`);
-});
+initializeSupabaseData()
+    .then(() => {
+        server.listen(PORT, '0.0.0.0', () => {
+            console.log(`manGodi site and payment API listening on port ${PORT}.`);
+        });
+    })
+    .catch((error) => {
+        console.error('Could not initialize Supabase data storage:', error.message);
+        process.exitCode = 1;
+    });
