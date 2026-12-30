@@ -56,7 +56,7 @@
 
         <section class="checkout-panel" id="checkoutPanel" aria-labelledby="checkoutTitle" hidden>
             <h2 id="checkoutTitle">Pay with M-PESA</h2>
-            <p class="checkout-copy">In Live Mode, your phone receives an STK prompt. Test Mode uses Paystack's test M-PESA number and does not prompt a real phone.</p>
+            <p class="checkout-copy"> check your phone a prompt has been sent.</p>
             <p class="selected-event" id="selectedEventSummary"></p>
 
             <form id="paymentForm">
@@ -70,7 +70,7 @@
                         <input id="payerPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="16" placeholder="+254 7XX XXX XXX" aria-describedby="phoneHelp">
                     </label>
                 </div>
-                <p class="field-help" id="phoneHelp">Test Mode: use +254 710 000 000 (no PIN/OTP). Live Mode: enter a Kenyan M-PESA number, for example +254 712 345 678.</p>
+                <p class="field-help" id="phoneHelp"></p>
                 <button class="pay-now-btn" id="payNowBtn" type="submit">Pay Now</button>
             </form>
 
