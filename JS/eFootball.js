@@ -1,4 +1,8 @@
-const paymentReference = new URLSearchParams(window.location.search).get('reference') || '';
+const PAYMENT_REFERENCE_STORAGE_PREFIX = 'mangodiPaidPaymentReference:';
+const LAST_PAID_PAYMENT_REFERENCE_KEY = 'mangodiLastPaidPaymentReference';
+const paymentReference = new URLSearchParams(window.location.search).get('reference')
+    || window.localStorage.getItem(LAST_PAID_PAYMENT_REFERENCE_KEY)
+    || '';
 const proofAccessStatus = document.getElementById('proofAccessStatus');
 const proofPanel = document.getElementById('proofPanel');
 const proofForm = document.getElementById('proofForm');
@@ -118,6 +122,15 @@ proofForm.addEventListener('submit', async (event) => {
         });
         const result = await readApiResponse(response);
         proofForm.hidden = true;
+        for (const eventId of ['friendly', 'four_team', 'eight_team']) {
+            const storageKey = `${PAYMENT_REFERENCE_STORAGE_PREFIX}${eventId}`;
+            if (window.localStorage.getItem(storageKey) === paymentReference) {
+                window.localStorage.removeItem(storageKey);
+            }
+        }
+        if (window.localStorage.getItem(LAST_PAID_PAYMENT_REFERENCE_KEY) === paymentReference) {
+            window.localStorage.removeItem(LAST_PAID_PAYMENT_REFERENCE_KEY);
+        }
         const status = result.notificationStatus === 'sent' ? 'success' : 'warning';
         const submissionMessage = 'Your verification request was submitted successfully. Verification is pending; please wait for review. Any approved payment will be processed after verification.';
         const notificationMessage = result.notificationMessage
