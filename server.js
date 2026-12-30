@@ -59,7 +59,7 @@ function loadEnvironmentFile() {
 
 loadEnvironmentFile();
 
-const PAYSTACK_SECRET_KEY = string(process.env.PAYSTACK_SECRET_KEY || '').trim();
+const PAYSTACK_SECRET_KEY = String(process.env.PAYSTACK_SECRET_KEY || '').trim();
 const PORT = Number.parseInt(process.env.PORT || '3000', 10);
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const ROOM_PRESENCE_TTL_MS = 45 * 1000;
@@ -459,7 +459,7 @@ function validateEmail(email) {
 }
 
 function requirePaystackSecret() {
-    if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(string(PAYSTACK_SECRET_KEY || '').trim())) {
+    if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(String(PAYSTACK_SECRET_KEY || '').trim())) {
         throw new HttpError(503, 'Paystack payments are not configured on the server.');
     }
 }
