@@ -4,12 +4,26 @@ const submitButton = registrationForm.querySelector('.submit-btn');
 const loginForm = document.getElementById('loginForm');
 const loginStatus = document.getElementById('loginStatus');
 const loginSubmitButton = loginForm.querySelector('.submit-btn');
+const loginEmailInput = document.getElementById('loginEmail');
+const rememberLoginEmail = document.getElementById('rememberLoginEmail');
+const rememberedLoginEmailKey = 'mangodiRememberedLoginEmail';
 const pageSubtitle = document.getElementById('pageSubtitle');
 const pageTitle = document.getElementById('pageTitle');
 const pageDescription = document.getElementById('pageDescription');
 const registerSwitch = document.getElementById('registerSwitch');
 const loginSwitch = document.getElementById('loginSwitch');
 
+const rememberedLoginEmail = window.localStorage.getItem(rememberedLoginEmailKey);
+if (rememberedLoginEmail) {
+    loginEmailInput.value = rememberedLoginEmail;
+    rememberLoginEmail.checked = true;
+}
+
+rememberLoginEmail.addEventListener('change', () => {
+    if (!rememberLoginEmail.checked) {
+        window.localStorage.removeItem(rememberedLoginEmailKey);
+    }
+});
 
 function setAuthMode(mode) {
     const isLogin = mode === 'login';
@@ -169,7 +183,7 @@ registrationForm.addEventListener('submit', async (event) => {
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     loginStatus.hidden = true;
-    const email = document.getElementById('loginEmail').value.trim();
+    const email = loginEmailInput.value.trim();
     const password = document.getElementById('loginPassword').value;
     if (!isValidEmail(email) || !password) {
         loginStatus.textContent = 'Enter a valid email address and password.';
@@ -186,6 +200,11 @@ loginForm.addEventListener('submit', async (event) => {
             body: JSON.stringify({ email, password })
         });
         await readAuthResponse(response, 'Sign in');
+        if (rememberLoginEmail.checked) {
+            window.localStorage.setItem(rememberedLoginEmailKey, email);
+        } else {
+            window.localStorage.removeItem(rememberedLoginEmailKey);
+        }
         window.location.assign('MatchRoom.html');
     } catch (error) {
         loginStatus.textContent = error instanceof TypeError
