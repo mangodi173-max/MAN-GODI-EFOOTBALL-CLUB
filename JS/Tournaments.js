@@ -12,6 +12,12 @@ const stopWaitingButton = document.getElementById('stopWaitingBtn');
 const checkStatusButton = document.getElementById('checkStatusBtn');
 const eventsTitle = document.getElementById('eventsTitle');
 const eventsDescription = document.getElementById('eventsDescription');
+const PAYMENT_REFERENCE_STORAGE_PREFIX = 'mangodiPaidPaymentReference:';
+const LAST_PAID_PAYMENT_REFERENCE_KEY = 'mangodiLastPaidPaymentReference';
+
+function getPaymentReferenceStorageKey(eventId) {
+    return `${PAYMENT_REFERENCE_STORAGE_PREFIX}${eventId}`;
+}
 
 let selectedEvent = null;
 let activeReference = null;
@@ -83,6 +89,12 @@ function selectEvent(button) {
     payNowButton.disabled = paymentIsPending;
     payNowButton.textContent = 'Pay Now';
     checkoutPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    const savedReference = window.localStorage.getItem(getPaymentReferenceStorageKey(selectedEvent.id));
+    if (savedReference) {
+        paymentIsPending = true;
+        checkPayment(savedReference);
+    }
 }
 
 chooseEventButtons.forEach((button) => {
@@ -124,13 +136,26 @@ async function checkPayment(reference) {
             const result = await readApiResponse(response);
 
             if (result.status === 'success') {
+                if (selectedEvent && result.eventName !== selectedEvent.name) {
+                    isCheckingStatus = false;
+                    paymentIsPending = false;
+                    setWaiting(false);
+                    showPaymentStatus(
+                        `Your previous payment was for ${result.eventName}. Choose that event to continue without paying again.`,
+                        'error'
+                    );
+                    return;
+                }
+
                 isCheckingStatus = false;
                 paymentIsPending = false;
                 setWaiting(false);
+                window.localStorage.setItem(getPaymentReferenceStorageKey(selectedEvent.id), reference);
+                window.localStorage.setItem(LAST_PAID_PAYMENT_REFERENCE_KEY, reference);
                 paymentForm.hidden = true;
                 checkStatusButton.hidden = true;
                 continueButton.hidden = false;
-                showPaymentStatus(`Payment confirmed for ${result.eventName}. Your entry is successful.`, 'success');
+                showPaymentStatus(`Payment confirmed for ${result.eventName}. Continue to submit your screenshot; you will not be charged again.`, 'success');
                 return;
             }
 
@@ -138,6 +163,10 @@ async function checkPayment(reference) {
                 isCheckingStatus = false;
                 paymentIsPending = false;
                 setWaiting(false);
+                const storageKey = getPaymentReferenceStorageKey(selectedEvent.id);
+                if (window.localStorage.getItem(storageKey) === reference) {
+                    window.localStorage.removeItem(storageKey);
+                }
                 payNowButton.disabled = false;
                 payNowButton.textContent = 'Try payment again';
                 checkStatusButton.hidden = true;
@@ -199,6 +228,7 @@ paymentForm.addEventListener('submit', async (event) => {
         const result = await readApiResponse(response);
 
         activeReference = result.reference;
+        window.localStorage.setItem(getPaymentReferenceStorageKey(selectedEvent.id), activeReference);
         activeTestMode = result.testMode === true;
         paymentSpinner.hidden = true;
         showPaymentStatus(result.displayText || 'STK prompt sent. Check your phone and authorize the payment.', 'pending');
