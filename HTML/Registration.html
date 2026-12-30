@@ -35,35 +35,35 @@
                     <p class="card-desc" id="pageDescription">Join manGodi eFootball Club and compete at the highest level.</p>
                 </div>
 
-                <form id="registrationForm" novalidate>
+                <form id="registrationForm" autocomplete="on" novalidate>
                     <div class="form-grid">
                         <div class="form-group full-width">
                             <label for="fullName" class="form-label">Full Name <span class="req">*</span></label>
-                            <input type="text" id="fullName" class="form-input" placeholder="e.g. Kevin Mwangi">
+                            <input type="text" id="fullName" name="name" class="form-input" autocomplete="name" placeholder="e.g. Kevin Mwangi">
                             <span class="error-text" id="fullNameError">Please enter your full name.</span>
                         </div>
 
                         <div class="form-group">
                             <label for="email" class="form-label">Email Address <span class="req">*</span></label>
-                            <input type="email" id="email" class="form-input" placeholder="you@example.com">
+                            <input type="email" id="email" name="email" class="form-input" autocomplete="email" placeholder="you@example.com">
                             <span class="error-text" id="emailError">Please enter a valid email address.</span>
                         </div>
 
                         <div class="form-group full-width">
                             <label for="contact" class="form-label">Discord / WhatsApp Contact <span class="req">*</span></label>
-                            <input type="text" id="contact" class="form-input" placeholder="e.g. @mangodi_player or +254 7XX XXX XXX">
+                            <input type="text" id="contact" name="contact" class="form-input" placeholder="e.g. @mangodi_player or +254 7XX XXX XXX">
                             <span class="error-text" id="contactError">Please provide your Discord ID or WhatsApp number.</span>
                         </div>
 
                         <div class="form-group">
                             <label for="password" class="form-label">Password <span class="req">*</span></label>
-                            <input type="password" id="password" class="form-input" placeholder="Min. 6 characters">
+                            <input type="password" id="password" name="password" class="form-input" autocomplete="new-password" placeholder="Min. 6 characters">
                             <span class="error-text" id="passwordError">Password must be at least 6 characters.</span>
                         </div>
 
                         <div class="form-group">
                             <label for="confirmPassword" class="form-label">Confirm Password <span class="req">*</span></label>
-                            <input type="password" id="confirmPassword" class="form-input" placeholder="Re-enter password">
+                            <input type="password" id="confirmPassword" name="confirmPassword" class="form-input" autocomplete="new-password" placeholder="Re-enter password">
                             <span class="error-text" id="confirmPasswordError">Passwords do not match.</span>
                         </div>
 
@@ -80,15 +80,21 @@
                     <button type="submit" class="submit-btn">CREATE ACCOUNT &amp; ENTER MATCH ROOMS</button>
                 </form>
 
-                <form id="loginForm" hidden>
+                <form id="loginForm" action="/api/auth/login" method="post" autocomplete="on" hidden>
                     <div class="form-grid">
                         <div class="form-group full-width">
                             <label for="loginEmail" class="form-label">Email Address <span class="req">*</span></label>
-                            <input type="email" id="loginEmail" class="form-input" autocomplete="email" required>
+                            <input type="email" id="loginEmail" name="username" class="form-input" autocomplete="username" required>
                         </div>
                         <div class="form-group full-width">
                             <label for="loginPassword" class="form-label">Password <span class="req">*</span></label>
-                            <input type="password" id="loginPassword" class="form-input" autocomplete="current-password" required>
+                            <input type="password" id="loginPassword" name="password" class="form-input" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="checkbox-row" for="rememberLoginEmail">
+                                <input type="checkbox" id="rememberLoginEmail">
+                                <span>Remember my email on this device</span>
+                            </label>
                         </div>
                     </div>
                     <p class="form-status" id="loginStatus" role="status" aria-live="polite" hidden></p>
