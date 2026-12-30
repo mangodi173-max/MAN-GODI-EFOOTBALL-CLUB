@@ -6,12 +6,39 @@ const continueToMatchRoomButton = document.getElementById('continueToMatchRoomBu
 const loginForm = document.getElementById('loginForm');
 const loginStatus = document.getElementById('loginStatus');
 const loginSubmitButton = loginForm.querySelector('.submit-btn');
+const loginEmailInput = document.getElementById('loginEmail');
+const rememberLoginEmail = document.getElementById('rememberLoginEmail');
+const REMEMBERED_LOGIN_EMAIL_KEY = 'mangodiRememberedLoginEmail';
 const pageSubtitle = document.getElementById('pageSubtitle');
 const pageTitle = document.getElementById('pageTitle');
 const pageDescription = document.getElementById('pageDescription');
 const registerSwitch = document.getElementById('registerSwitch');
 const loginSwitch = document.getElementById('loginSwitch');
 let registrationRedirectTimer;
+
+try {
+    const rememberedEmail = window.localStorage.getItem(REMEMBERED_LOGIN_EMAIL_KEY);
+    if (rememberedEmail) {
+        loginEmailInput.value = rememberedEmail;
+        rememberLoginEmail.checked = true;
+    }
+} catch {
+    loginStatus.textContent = 'This browser cannot remember your email. You can still use its password manager.';
+    loginStatus.hidden = false;
+}
+
+function saveRememberedLoginEmail() {
+    try {
+        if (rememberLoginEmail.checked && isValidEmail(loginEmailInput.value.trim())) {
+            window.localStorage.setItem(REMEMBERED_LOGIN_EMAIL_KEY, loginEmailInput.value.trim());
+        } else if (!rememberLoginEmail.checked) {
+            window.localStorage.removeItem(REMEMBERED_LOGIN_EMAIL_KEY);
+        }
+    } catch {
+        loginStatus.textContent = 'This browser cannot remember your email. You can still use its password manager.';
+        loginStatus.hidden = false;
+    }
+}
 
 function goToMatchRoom() {
     window.clearTimeout(registrationRedirectTimer);
@@ -33,6 +60,9 @@ function setAuthMode(mode) {
         : 'Join manGodi eFootball Club and compete at the highest level.';
     registrationStatus.hidden = true;
     loginStatus.hidden = true;
+    if (isLogin) {
+        loginEmailInput.focus();
+    }
 }
 
 document.getElementById('showLoginButton').addEventListener('click', () => setAuthMode('login'));
@@ -180,7 +210,7 @@ registrationForm.addEventListener('submit', async (event) => {
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     loginStatus.hidden = true;
-    const email = document.getElementById('loginEmail').value.trim();
+    const email = loginEmailInput.value.trim();
     const password = document.getElementById('loginPassword').value;
     if (!isValidEmail(email) || !password) {
         loginStatus.textContent = 'Enter a valid email address and password.';
@@ -197,6 +227,7 @@ loginForm.addEventListener('submit', async (event) => {
             body: JSON.stringify({ email, password })
         });
         await readAuthResponse(response, 'Sign in');
+        saveRememberedLoginEmail();
         window.location.assign('MatchRoom.html');
     } catch (error) {
         loginStatus.textContent = error instanceof TypeError
@@ -205,5 +236,12 @@ loginForm.addEventListener('submit', async (event) => {
         loginStatus.hidden = false;
         loginSubmitButton.disabled = false;
         loginSubmitButton.textContent = 'SIGN IN & ENTER MATCH ROOMS';
+    }
+});
+
+rememberLoginEmail.addEventListener('change', saveRememberedLoginEmail);
+loginEmailInput.addEventListener('input', () => {
+    if (rememberLoginEmail.checked) {
+        saveRememberedLoginEmail();
     }
 });
