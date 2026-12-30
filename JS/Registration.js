@@ -154,6 +154,7 @@ registrationForm.addEventListener('submit', async (event) => {
         });
         await readAuthResponse(response, 'Registration');
 
+        window.alert('Registration successful! You are being redirected to the match room.');
         window.location.assign('MatchRoom.html');
     } catch (error) {
         registrationStatus.textContent = error instanceof TypeError
@@ -194,4 +195,4 @@ loginForm.addEventListener('submit', async (event) => {
         loginSubmitButton.disabled = false;
         loginSubmitButton.textContent = 'SIGN IN & ENTER MATCH ROOMS';
     }
-
+});
