@@ -9,6 +9,34 @@ const pageTitle = document.getElementById('pageTitle');
 const pageDescription = document.getElementById('pageDescription');
 const registerSwitch = document.getElementById('registerSwitch');
 const loginSwitch = document.getElementById('loginSwitch');
+const jwt = require ('jsonwebtoken');
+const token =jwt.sign({
+    id:user.id, phone:user.phone
+},
+const token = localStorage.getItem('mangodi_token');
+if(token){
+    const res = await fetch('/api/me',{
+        headers:{Authorization: 'Bearer' + token}
+    });
+    const data = await res.json();
+    if(data.loggedIn){
+        showDashboard(data.user);
+    }
+}
+process.env.JWT_SECRET || 'mangodi_secret-change-this',
+                      {expiresIn:'30d'}
+
+app.get('/api/me' ,(req ,res) =>{
+    const token = req.headers.authorization?.replace('Bearer','');
+    if (!token) return res.json({loggedIn: false});
+
+    try{
+        const decode =jwt.verify(token,process.env.JWT_SECRET || 'mangodi-secret-change-this');
+        res.json({loggedIn: true, user :decode});
+    }catch (e){
+        res.json({loggedIn :false});
+    }
+})
 
 function setAuthMode(mode) {
     const isLogin = mode === 'login';
@@ -193,4 +221,7 @@ loginForm.addEventListener('submit', async (event) => {
         loginSubmitButton.disabled = false;
         loginSubmitButton.textContent = 'SIGN IN & ENTER MATCH ROOMS';
     }
+
+    localStorage.setItem('mangodi_token',data.token);
+    localStorage.setItem('mangodi_user',JSON.stringify(data.user))
 });
