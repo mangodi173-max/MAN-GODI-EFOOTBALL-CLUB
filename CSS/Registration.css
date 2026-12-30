@@ -267,6 +267,13 @@
             text-align: center;
         }
 
+        .form-help {
+            margin-top: 0.75rem;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-align: center;
+        }
+
         .auth-switch {
             margin-top: 1.25rem;
             color: var(--text-muted);
