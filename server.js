@@ -73,6 +73,7 @@ const submissions = new Map();
 const submissionsInProgress = new Set();
 const sessions = new Map();
 const rooms = new Map();
+let roomJoinQueue = Promise.resolve();
 
 class HttpError extends Error {
     constructor(statusCode, message) {
@@ -201,6 +202,26 @@ function toSubmissionRow(submission) {
         screenshot_mime_type: submission.screenshotMimeType,
         screenshot_size_bytes: submission.screenshotSizeBytes,
         submitted_at: submission.submittedAt
+    };
+}
+
+function toRoomRow(room) {
+    return {
+        id: room.id,
+        mode: room.mode,
+        capacity: room.capacity,
+        created_at: room.createdAt
+    };
+}
+
+function toRoomMessageRow(roomId, message) {
+    return {
+        id: message.id,
+        room_id: roomId,
+        user_id: message.userId,
+        sender_name: message.sender,
+        message: message.text,
+        created_at: message.createdAt
     };
 }
 
@@ -534,35 +555,47 @@ async function joinRoom(request, response) {
         throw new HttpError(400, 'Choose a valid match room.');
     }
 
-    pruneRooms();
-    const existingRoom = Array.from(rooms.values()).find((room) => room.members.has(user.id));
-    if (existingRoom && existingRoom.mode === body.mode) {
-        existingRoom.members.get(user.id).lastSeen = Date.now();
-        sendJson(response, 200, { room: serializeRoom(existingRoom) });
-        return;
-    }
-    removeUserFromRooms(user.id);
-
-    let room = Array.from(rooms.values()).find(
-        (candidate) => candidate.mode === body.mode && candidate.members.size < candidate.capacity
-    );
-    if (!room) {
-        room = {
-            id: crypto.randomUUID(),
-            mode: body.mode,
-            capacity: ROOM_MODES[body.mode].capacity,
-            members: new Map(),
-            messages: []
-        };
-        rooms.set(room.id, room);
-    }
-
-    room.members.set(user.id, {
-        id: user.id,
-        name: user.fullName,
-        lastSeen: Date.now()
+    const previousJoin = roomJoinQueue;
+    let releaseJoin;
+    roomJoinQueue = new Promise((resolve) => {
+        releaseJoin = resolve;
     });
-    sendJson(response, 200, { room: serializeRoom(room) });
+    await previousJoin;
+    try {
+        pruneRooms();
+        const existingRoom = Array.from(rooms.values()).find((room) => room.members.has(user.id));
+        if (existingRoom && existingRoom.mode === body.mode) {
+            existingRoom.members.get(user.id).lastSeen = Date.now();
+            sendJson(response, 200, { room: serializeRoom(existingRoom) });
+            return;
+        }
+        removeUserFromRooms(user.id);
+
+        let room = Array.from(rooms.values()).find(
+            (candidate) => candidate.mode === body.mode && candidate.members.size < candidate.capacity
+        );
+        if (!room) {
+            room = {
+                id: crypto.randomUUID(),
+                mode: body.mode,
+                capacity: ROOM_MODES[body.mode].capacity,
+                createdAt: new Date().toISOString(),
+                members: new Map(),
+                messages: []
+            };
+            await insertSupabaseRow('match_rooms', toRoomRow(room));
+            rooms.set(room.id, room);
+        }
+
+        room.members.set(user.id, {
+            id: user.id,
+            name: user.fullName,
+            lastSeen: Date.now()
+        });
+        sendJson(response, 200, { room: serializeRoom(room) });
+    } finally {
+        releaseJoin();
+    }
 }
 
 function getRoomState(request, response, url) {
@@ -598,6 +631,8 @@ async function postRoomMessage(request, response) {
         text,
         createdAt: new Date().toISOString()
     };
+
+    await insertSupabaseRow('room_messages', toRoomMessageRow(room.id, message));
     room.messages.push(message);
     room.messages = room.messages.slice(-100);
     sendJson(response, 201, { message });
