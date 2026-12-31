@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Registration | manGodi eFootball Club</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../CSS/Registration.css">
+</head>
+<body>
+    <header class="navbar">
+        <a href="Landing.html" class="brand">
+            <i class="fa-solid fa-shield-halved" style="color: var(--accent-neon);"></i>
+            manGodi <span>eFootball</span> Club
+        </a>
+        <nav>
+            <ul class="nav-links">
+                <li><a href="Landing.html" class="nav-link">Home</a></li>
+                <li><a href="Registration.html" class="nav-link active" aria-current="page">Register</a></li>
+                <li><a href="Registration.html" class="nav-link">Play to Earn</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="main-wrapper">
+        <section class="registration-card">
+            <div id="formContainer">
+                <div class="card-header">
+                    <span class="card-subtitle" id="pageSubtitle">Season 2026 / 2027 Trials</span>
+                    <h1 class="card-title" id="pageTitle">PLAYER REGISTRATION</h1>
+                    <p class="card-desc" id="pageDescription">Join manGodi eFootball Club and compete at the highest level.</p>
+                </div>
+
+                <form id="registrationForm" novalidate>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="fullName" class="form-label">Full Name <span class="req">*</span></label>
+                            <input type="text" id="fullName" class="form-input" placeholder="e.g. Kevin Mwangi">
+                            <span class="error-text" id="fullNameError">Please enter your full name.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email" class="form-label">Email Address <span class="req">*</span></label>
+                            <input type="email" id="email" name="email" class="form-input" autocomplete="email" placeholder="you@example.com">
+                            <span class="error-text" id="emailError">Please enter a valid email address.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phoneNumber" class="form-label">Phone Number <span class="req">*</span></label>
+                            <input type="tel" id="phoneNumber" name="tel" class="form-input" autocomplete="tel" inputmode="tel" placeholder="+254 7XX XXX XXX">
+                            <span class="error-text" id="phoneNumberError">Please enter a valid Kenyan phone number.</span>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="efootballName" class="form-label">eFootball Account Name <span class="req">*</span></label>
+                            <input type="text" id="efootballName" name="efootballName" class="form-input" autocomplete="nickname" maxlength="80" placeholder="Your in-game account name">
+                            <span class="error-text" id="efootballNameError">Please enter your eFootball account name.</span>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="contact" class="form-label">Discord / WhatsApp Contact <span class="req">*</span></label>
+                            <input type="text" id="contact" class="form-input" placeholder="e.g. @mangodi_player or +254 7XX XXX XXX">
+                            <span class="error-text" id="contactError">Please provide your Discord ID or WhatsApp number.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password" class="form-label">Password <span class="req">*</span></label>
+                            <input type="password" id="password" name="new-password" class="form-input" autocomplete="new-password" placeholder="Min. 6 characters">
+                            <span class="error-text" id="passwordError">Password must be at least 6 characters.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirmPassword" class="form-label">Confirm Password <span class="req">*</span></label>
+                            <input type="password" id="confirmPassword" name="confirm-password" class="form-input" autocomplete="new-password" placeholder="Re-enter password">
+                            <span class="error-text" id="confirmPasswordError">Passwords do not match.</span>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label class="checkbox-row">
+                                <input type="checkbox" id="agreeRules">
+                                <span>I agree to the <strong>manGodi eFootball Club</strong> rules, match guidelines, and fair play policy.</span>
+                            </label>
+                            <span class="error-text" id="agreeRulesError">You must agree to the club rules and fair play policy.</span>
+                        </div>
+                    </div>
+
+                    <p class="form-status" id="registrationStatus" role="status" aria-live="polite" hidden></p>
+                    <button type="submit" class="submit-btn">CREATE ACCOUNT &amp; ENTER MATCH ROOMS</button>
+                </form>
+
+                <form id="loginForm" autocomplete="on" hidden>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="loginEmail" class="form-label">Email Address <span class="req">*</span></label>
+                            <input type="email" id="loginEmail" name="username" class="form-input" autocomplete="username" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="loginPassword" class="form-label">Password <span class="req">*</span></label>
+                            <input type="password" id="loginPassword" name="password" class="form-input" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="checkbox-row" for="rememberLoginEmail">
+                                <input type="checkbox" id="rememberLoginEmail">
+                                <span>Remember my email on this device</span>
+                            </label>
+                        </div>
+                    </div>
+                    <p class="field-help">To save your password, use your browser's password manager.</p>
+                    <p class="form-status" id="loginStatus" role="status" aria-live="polite" hidden></p>
+                    <button type="submit" class="submit-btn">SIGN IN &amp; ENTER MATCH ROOMS</button>
+                </form>
+
+                <p class="auth-switch" id="registerSwitch">
+                    Already registered?
+                    <button type="button" id="showLoginButton">Sign in</button>
+                </p>
+                <p class="auth-switch" id="loginSwitch" hidden>
+                    New to manGodi?
+                    <button type="button" id="showRegistrationButton">Create an account</button>
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <div class="registration-modal-overlay" id="registrationSuccessModal" aria-hidden="true">
+        <section class="registration-modal" role="alertdialog" aria-modal="true" aria-labelledby="registrationSuccessTitle" aria-describedby="registrationSuccessMessage">
+            <div class="modal-success-icon" aria-hidden="true">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h2 id="registrationSuccessTitle">Registration successful</h2>
+            <p id="registrationSuccessMessage">Your account is ready. Taking you to the match rooms...</p>
+            <button type="button" class="registration-continue-btn" id="continueToMatchRoomButton">Continue to Match Rooms</button>
+        </section>
+    </div>
+
+    <script src="../JS/Registration.js"></script>
+</body>
+</html>

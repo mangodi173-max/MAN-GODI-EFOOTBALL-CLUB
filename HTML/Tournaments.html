@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play to Earn | manGodi eFootball Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/Tournaments.css">
+</head>
+<body>
+    <header class="navbar">
+        <a href="Landing.html" class="brand">manGodi <span>eFootball</span> Club</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-links">
+                <li><a href="Landing.html" class="nav-link">Home</a></li>
+                <li><a href="Registration.html" class="nav-link">Register</a></li>
+                <li><a href="Registration.html" class="nav-link">Play to Earn</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="event-page">
+        <header class="page-heading">
+            <p class="eyebrow">manGodi eFootball Club</p>
+            <h1 id="eventsTitle">Choose how you want to play</h1>
+            <p id="eventsDescription">Select a tournament or friendly match to see your entry fee.</p>
+        </header>
+
+        <section class="event-options" aria-label="Available events">
+            <article class="event-card">
+                <p class="event-type">Tournament</p>
+                <h2>8-Team Tournament</h2>
+                <p class="event-description">Compete in an eight-team bracket for the title.</p>
+                <p class="event-price"><span>KSh</span> 20</p>
+                <button class="choose-event" type="button" data-event-id="eight_team" data-event="8-Team Tournament" data-price="20" aria-pressed="false">Choose this event</button>
+            </article>
+
+            <article class="event-card">
+                <p class="event-type">Tournament</p>
+                <h2>4-Team Tournament</h2>
+                <p class="event-description">A compact tournament with four competing teams.</p>
+                <p class="event-price"><span>KSh</span> 50</p>
+                <button class="choose-event" type="button" data-event-id="four_team" data-event="4-Team Tournament" data-price="50" aria-pressed="false">Choose this event</button>
+            </article>
+
+            <article class="event-card">
+                <p class="event-type">Friendly</p>
+                <h2>Friendly Match</h2>
+                <p class="event-description">Play a one-off friendly match against another player.</p>
+                <p class="event-price"><span>KSh</span> 100</p>
+                <button class="choose-event" type="button" data-event-id="friendly" data-event="Friendly Match" data-price="100" aria-pressed="false">Choose this event</button>
+            </article>
+        </section>
+
+        <section class="checkout-panel" id="checkoutPanel" aria-labelledby="checkoutTitle" hidden>
+            <h2 id="checkoutTitle">Pay with M-PESA</h2>
+            <p class="checkout-copy">In Live Mode, your phone receives an STK prompt. Test Mode uses Paystack's test M-PESA number and does not prompt a real phone.</p>
+            <p class="selected-event" id="selectedEventSummary"></p>
+
+            <form id="paymentForm">
+                <div class="checkout-fields">
+                    <label class="checkout-field" for="payerEmail">
+                        Email address
+                        <input id="payerEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+                    </label>
+                    <label class="checkout-field" for="payerPhone">
+                        M-PESA phone number
+                        <input id="payerPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="16" placeholder="+254 7XX XXX XXX" aria-describedby="phoneHelp">
+                    </label>
+                </div>
+                <p class="field-help" id="phoneHelp">Test Mode: use +254 710 000 000 (no PIN/OTP). Live Mode: enter a Kenyan M-PESA number, for example +254 712 345 678.</p>
+                <button class="pay-now-btn" id="payNowBtn" type="submit">Pay Now</button>
+            </form>
+
+            <p class="payment-status" id="paymentStatus" role="status" aria-live="polite" hidden></p>
+            <button class="pay-now-btn continue-btn" id="continueButton" type="button" hidden>Continue</button>
+            <div class="payment-wait-controls">
+                <span class="payment-spinner" id="paymentSpinner" aria-hidden="true" hidden></span>
+                <button class="secondary-btn" id="stopWaitingBtn" type="button" hidden>Stop checking</button>
+                <button class="secondary-btn" id="checkStatusBtn" type="button" hidden>Check payment status</button>
+            </div>
+            <p class="payment-note">Your email and M-PESA number are saved privately with the payment record. Payments are securely processed by Paystack. Never share your M-PESA PIN.</p>
+        </section>
+    </main>
+
+    <script src="../JS/Tournaments.js"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Message Us | manGodi eFootball Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/MessageUs.css">
+</head>
+<body>
+    <header class="navbar">
+        <a href="Landing.html" class="brand">manGodi <span>eFootball</span> Club</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-links">
+                <li><a href="Landing.html" class="nav-link">Home</a></li>
+                <li><a href="Registration.html" class="nav-link">Register</a></li>
+                <li><a href="MessageUs.html" class="nav-link active" aria-current="page">Message Us</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="contact-page">
+        <section class="contact-card" aria-labelledby="contactTitle">
+            <p class="eyebrow">Get in touch</p>
+            <h1 id="contactTitle">Message the club</h1>
+            <p class="intro">Have a question about matches, tournaments, or the club? Write us a message and we’ll be glad to hear from you.</p>
+
+            <form id="contactForm">
+                <label class="form-field" for="senderName">
+                    Your name
+                    <input id="senderName" name="name" type="text" autocomplete="name" maxlength="100" required>
+                </label>
+                <label class="form-field" for="senderEmail">
+                    Your email
+                    <input id="senderEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+                </label>
+                <label class="form-field" for="messageSubject">
+                    Subject
+                    <input id="messageSubject" name="subject" type="text" maxlength="150" required>
+                </label>
+                <label class="form-field" for="messageBody">
+                    Your message
+                    <textarea id="messageBody" name="message" rows="7" maxlength="5000" required></textarea>
+                </label>
+                <button class="send-button" type="submit">Open email to send</button>
+            </form>
+
+            <p class="email-note" id="emailNote" role="status" aria-live="polite">
+                Your email app will open with the message addressed to
+                <a href="mailto:mangodiefootballclub@gmail.com">mangodiefootballclub@gmail.com</a>.
+            </p>
+        </section>
+    </main>
+
+    <script src="../JS/MessageUs.js"></script>
+</body>
+</html>
