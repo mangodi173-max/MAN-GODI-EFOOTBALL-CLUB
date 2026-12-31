@@ -21,7 +21,8 @@ const PAYMENT_OPTIONS = Object.freeze({
 const MIME_TYPES = Object.freeze({
     '.css': 'text/css; charset=utf-8',
     '.html': 'text/html; charset=utf-8',
-    '.js': 'text/javascript; charset=utf-8'
+    '.js': 'text/javascript; charset=utf-8',
+    '.jpg': 'image/jpeg'
 });
 
 function loadEnvironmentFile() {
@@ -1155,10 +1156,11 @@ async function serveStaticFile(request, response, pathname) {
     const relativePath = decodedPath === '/' ? 'HTML/Landing.html' : decodedPath.slice(1);
     const targetPath = path.resolve(ROOT, relativePath);
     const relativeTarget = path.relative(ROOT, targetPath);
+    const heroImagePath = path.join(ROOT, '2fee836fabd40679df27ff187d4a15bb.jpg');
     const allowedRoot = ['HTML', 'CSS', 'JS'].some((directory) => {
         const directoryPath = path.join(ROOT, directory);
         return targetPath === directoryPath || targetPath.startsWith(`${directoryPath}${path.sep}`);
-    });
+    }) || targetPath === heroImagePath;
 
     if (!allowedRoot || relativeTarget.startsWith('..') || path.isAbsolute(relativeTarget)) {
         throw new HttpError(404, 'Page not found.');
@@ -1183,7 +1185,27 @@ async function serveStaticFile(request, response, pathname) {
         throw new HttpError(404, 'File type is not served.');
     }
 
-    const contents = await fs.promises.readFile(targetPath);
+    let contents = await fs.promises.readFile(targetPath);
+    if (path.extname(targetPath).toLowerCase() === '.html' && contents.includes(Buffer.from('__SITE_ORIGIN__'))) {
+        let siteOrigin = process.env.RENDER_EXTERNAL_URL;
+        if (!siteOrigin && request.headers.host) {
+            const forwardedProtocol = String(request.headers['x-forwarded-proto'] || '')
+                .split(',')[0]
+                .trim()
+                .toLowerCase();
+            siteOrigin = `${forwardedProtocol === 'https' ? 'https' : 'http'}://${request.headers.host}`;
+        }
+        if (!siteOrigin) {
+            throw new Error('Could not determine the website URL for the landing page share metadata.');
+        }
+        const escapedSiteOrigin = siteOrigin.replace(/[&"<>]/g, (character) => ({
+            '&': '&amp;',
+            '"': '&quot;',
+            '<': '&lt;',
+            '>': '&gt;'
+        })[character]);
+        contents = Buffer.from(contents.toString('utf8').replaceAll('__SITE_ORIGIN__', escapedSiteOrigin));
+    }
     response.writeHead(200, {
         'Cache-Control': 'no-store',
         'Content-Length': contents.length,
